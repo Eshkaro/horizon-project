@@ -10,6 +10,15 @@
   health:{label:'Health & clinical research',terms:['health','healthcare','clinical','medical','patient','patients','disease','hospital','hospitals','epidemiology']},
   finance:{label:'Finance & economic evaluation',terms:['finance','financial','economic','economics','investment','investments','cost','costs','evaluation','funding']}
  };
+ const WEIGHT_PRESETS=Object.freeze({
+  baseline:Object.freeze({label:'Original baseline',idea:60,gaps:30,profile:10}),
+  balanced:Object.freeze({label:'Experimental balanced',idea:43,gaps:43,profile:14})
+ });
+ function getWeighting(id,hasCapabilities=true){
+  const key=Object.prototype.hasOwnProperty.call(WEIGHT_PRESETS,id)?id:'baseline',p=WEIGHT_PRESETS[key];
+  const weights=hasCapabilities?{idea:p.idea,gaps:p.gaps,profile:p.profile}:key==='baseline'?{idea:80,gaps:0,profile:20}:{idea:100*p.idea/(p.idea+p.profile),gaps:0,profile:100*p.profile/(p.idea+p.profile)};
+  return {id:key,label:p.label,weights,version:'2026-12-02'};
+ }
  function normalise(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
  function terms(s,stop){return [...new Set((normalise(s).match(/[a-z]{3,}/g)||[]).filter(t=>!stop.has(t)))];}
  function createEngine(data){
@@ -27,7 +36,7 @@
    const matches=new Map();
    queryTerms.forEach((t,i)=>posting(t).forEach(pi=>{if(!matches.has(pi))matches.set(pi,{value:0,terms:[]});matches.get(pi).value+=weights[i];matches.get(pi).terms.push(t);}));
    const profiles=new Map();profileTerms.forEach(t=>posting(t).forEach(pi=>profiles.set(pi,(profiles.get(pi)||0)+1)));
-   const roles=(options.roles||[]).filter(k=>ROLES[k]), scored=[];
+   const roles=(options.roles||[]).filter(k=>ROLES[k]), weighting=getWeighting(options.weightPreset,roles.length>0),scored=[];
    matches.forEach((m,pi)=>{
     const p=data.projects[pi];
     if(options.currentOnly && (p.start>options.referenceDate || p.end<options.referenceDate))return;
@@ -48,15 +57,15 @@
     const top=sorted.slice(0,3), covered=[...new Set(top.flatMap(e=>e.roles))];
     if(roles.length&&!covered.length)return;
     const subject=top[0].subject, gap=roles.length?covered.length/roles.length:0, profile=Math.max(...top.map(e=>e.profile));
-    const components=roles.length?{idea:60*subject,gaps:30*gap,profile:10*profile}:{idea:80*subject,gaps:0,profile:20*profile};
+    const components={idea:weighting.weights.idea*subject,gaps:weighting.weights.gaps*gap,profile:weighting.weights.profile*profile};
     const score=Math.min(100,Math.round(components.idea+components.gaps+components.profile));
-    results.push({org,score,components,covered,missing:roles.filter(k=>!covered.includes(k)),evidence:top.map(e=>({...e,project:data.projects[e.pi]})),matchingProjects:evidence.length});
+    results.push({org,score,components,weighting,covered,missing:roles.filter(k=>!covered.includes(k)),evidence:top.map(e=>({...e,project:data.projects[e.pi]})),matchingProjects:evidence.length});
    });
    results.sort((a,b)=>b.score-a.score || b.components.idea-a.components.idea || a.org.name.localeCompare(b.org.name));
    return {results,recognised,unrecognised:queryTerms.filter(t=>!recognised.includes(t)),queryTerms,reason:results.length?'':'No candidates meet these filters and evidence requirements. Broaden the country, organisation type or missing expertise.'};
   }
   return {search};
  }
- const api={ROLES,normalise,terms,createEngine};
+ const api={ROLES,WEIGHT_PRESETS,getWeighting,normalise,terms,createEngine};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.ConsortiumMatcher=api;
 })(typeof window!=='undefined'?window:this);
