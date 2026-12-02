@@ -11,7 +11,7 @@ cd horizon-project
 
 A local, reproducible portfolio baseline for the HEC Horizon Europe capstone. The interface contains real CORDIS records, not example projects. No API key, account or third-party JavaScript packages are required. There is no LLM or automated call recommendation feature yet.
 
-The consortium matcher is at `matcher.html`: choose one of five verified Bocconi researchers or enter your own research profile, describe an idea, specify missing expertise and shortlist organisations with cited project evidence. See [MATCHING.md](MATCHING.md) for scoring, sources, limitations and reproduction. Historical benchmark scores and partner evidence scores are not individual winning probabilities.
+The consortium matcher is at `matcher.html`: choose one of five verified Bocconi researchers or enter your own research profile, describe an idea, specify missing expertise and shortlist organisations with cited project evidence. See [MATCHING.md](MATCHING.md) for scoring, sources, limitations and reproduction. Historical benchmark scores and partner evidence scores are not individual winning probabilities. The matcher now offers experimental unsupervised ML topic retrieval plus exact three-factor Shapley explanations. Ranking weights remain manual; recommendation quality has not been validated.
 
 ## Open it
 
@@ -23,7 +23,7 @@ Alternatively, run this in the VS Code terminal from this folder:
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
 
-Open http://127.0.0.1:8765 and press Ctrl+C in the terminal to stop serving it.
+The ML matcher needs this HTTP server or the hosted website to load its trained model; opening a local file uses keyword mode. Open http://127.0.0.1:8765 and press Ctrl+C in the terminal to stop serving it.
 
 ## Included
 
@@ -83,6 +83,8 @@ python3 -m unittest discover -s tests
 node --check app.js
 node --check benchmarks.js
 node tests/benchmark.test.cjs
+node tests/matcher.test.cjs
+node tests/semantic-shapley.test.cjs
 ```
 
 ## Next milestones

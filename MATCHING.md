@@ -14,19 +14,19 @@ The matcher at `matcher.html` suggests partner **organisations** from CORDIS con
 
 ## Search and scoring
 
-The algorithm is deterministic lexical retrieval, not machine learning. It supports English descriptions. The tokenizer removes accents, lowercases, retains alphabetic words of at least three characters, removes a published stop list and deduplicates terms. Search expands simple singular/plural variants. Unsupported terms remain in the coverage denominator so they cannot silently inflate match quality.
+Two reproducible retrieval modes are available: experimental unsupervised ML topic matching (the UI default) and the original deterministic keyword baseline. Both support English descriptions. The following paragraph describes the keyword baseline. The tokenizer removes accents, lowercases, retains alphabetic words of at least three characters, removes a published stop list and deduplicates terms. Search expands simple singular/plural variants. Unsupported terms remain in the coverage denominator so they cannot silently inflate match quality.
 
 For N corpus projects and document frequency df of each idea term, its weight is `ln(1 + (N+1)/(df+1))`. Idea coverage for a project is the sum of weights of its matched idea terms divided by the sum of all idea-term weights. The full project title, objective, keywords and EuroSciVoc fields are indexed. Repeated keyword stuffing does not increase coverage.
 
-A candidate must appear in a relevant project. Projects need at least 12% weighted idea coverage and, for queries of four or more terms, at least two matched idea terms. Researcher profile terms alone never retrieve candidates.
+In keyword mode, a candidate must appear in a relevant project. Projects need at least 12% weighted idea coverage and, for queries of four or more terms, at least two matched idea terms. Researcher profile terms alone never retrieve candidates.
 
 For each organisation, take its three most relevant retrieved projects (or fewer if fewer exist). Every scored component uses those same cited records:
 
-- **Idea:** 60 × the strongest project's weighted idea coverage.
-- **Missing expertise:** 30 × the fraction of selected roles with keyword evidence in at least one cited project. At least one selected role must match.
-- **Researcher profile:** 10 × the strongest cited project's coverage of that researcher's manually curated profile tags.
+- **Idea:** the idea weight × the strongest project’s weighted idea coverage (keyword mode) or latent-topic cosine similarity (ML mode).
+- **Missing expertise:** the capability weight × the fraction of selected roles with keyword evidence in at least one cited project. At least one selected role must match.
+- **Researcher profile:** the profile weight × the strongest cited project’s profile-tag coverage (keyword mode) or topic similarity to the profile terms (ML mode).
 
-When no expertise is requested, weights are 80 idea / 0 expertise / 20 profile. Round the sum to an integer and cap at 100. Ties use unrounded idea score and organisation name. The role keyword dictionary is public in `matcher-engine.js`.
+The UI defaults to the illustrative 43/43/14 preset; the baseline is 60/30/10. The no-capability fallbacks are described below. Round the sum to an integer and cap at 100. Ties use unrounded idea score and organisation name. The role keyword dictionary is public in `matcher-engine.js`.
 
 Scores measure evidence overlap only. They are not calibrated probabilities, funding chances, researcher assessments or verified organisational capabilities. Shared project text does not show which participant delivered a particular work package. Current capacity, conflicts, interest, legal eligibility and the relevant human contacts require validation.
 
@@ -46,7 +46,7 @@ node tests/matcher.test.cjs
 
 The importer is standard-library Python. For a new snapshot, update its explicit retrieval/modification metadata and verify the resulting counts. The saved archive is not committed. Parser recoveries rejoin objective semicolons only with validated trailing date and RCN anchors; repaired IDs and structurally excluded rows are recorded in the manifest.
 
-`matcher.html` is the generated standalone page. `data/matcher-corpus.json` is its evidence source. `matcher.template.html`, `matcher.css`, `matcher-engine.js` and `matcher.js` are editable. `scripts/build_page.py` rebuilds both the portfolio and matcher. No package installation is needed to run the saved site. The page contains a complete index and is larger than the portfolio page.
+`matcher.html` is the generated page. Keyword mode works as a standalone file; ML mode additionally fetches `data/semantic-model.json` and requires HTTP hosting. `data/matcher-corpus.json` is its evidence source. `matcher.template.html`, `matcher.css`, `matcher-engine.js` and `matcher.js` are editable. `scripts/build_page.py` rebuilds both the portfolio and matcher. No package installation is needed to browse the saved site. The page contains a complete index and is larger than the portfolio page.
 
 ## Validation and next steps
 
@@ -61,7 +61,7 @@ Choose “Enter your own profile” to supply an optional shortlist name and req
 
 ## Experimental weighting option (2 December 2026)
 
-The UI defaults to Experimental balanced (43 idea / 43 capability coverage / 14 profile), with Original baseline (60/30/10) available for comparison. The engine defaults to baseline for legacy callers. Retrieval thresholds, project evidence selection and data snapshots are unchanged.
+The UI defaults to Experimental balanced (43 idea / 43 capability coverage / 14 profile), with Original baseline (60/30/10) available for comparison. The engine defaults to baseline for legacy callers. This preset changes weights only. The new ML mode separately changes retrieval and similarity features; the keyword baseline preserves its original thresholds. Data snapshots remain unchanged.
 
 The balanced assumption is equal importance for idea relevance and capability coverage, with each approximately three times as important as profile overlap. Exact 3:3:1 priorities normalise to 42.857/42.857/14.286; the implementation deliberately uses rounded 43/43/14, not exact AHP weights. These are illustrative developer judgements. No expert elicitation, literature-derived numerical coefficients or recommendation-quality validation is claimed.
 
@@ -73,3 +73,35 @@ Research basis (criteria and method, not percentages):
 - Saaty and Kułakowski (2016), Axioms of the Analytic Hierarchy Process: https://arxiv.org/abs/1605.05777
 
 Evaluation required: elicit pairwise judgements from researchers and the Grants Office, check consistency, and compare presets on held-out expert-ranked ideas. Project-level capabilities remain proxies, not verified organisation contributions.
+
+
+## Experimental ML topic matching (2 December 2026)
+
+The committed model is trained on all 6,433 corpus projects using scikit-learn TF-IDF and 64-component TruncatedSVD (latent semantic analysis, LSA). Text includes title, objective and one occurrence of each term in that project's existing corpus index (including keyword and EuroSciVoc terms). Settings: accent stripping, lowercasing, alphabetic tokens of at least three characters, corpus stop words, sublinear TF, smoothed IDF, min_df=3, max_df=0.95, maximum 12,000 features, SVD seed 42 and 10 iterations. TF-IDF vectors and latent vectors are L2-normalised. Query and corpus vectors use the same trained vocabulary, IDF and projection. Unknown terms contribute no ML features; recognised terms do not guarantee relevant results.
+
+This is actual unsupervised machine learning of corpus term relationships, not a supervised partner-suitability model. It has no relevance, rejection, grant outcome or expert preference labels. It does not learn ranking weights. LSA captures corpus-specific co-occurrence and does not provide general language understanding or guaranteed synonym recognition.
+
+ML retrieval keeps the top 200 projects with cosine similarity at least 0.15, applying the scheduled-date filter before truncation. These are provisional retrieval parameters. Organisation filters then apply. The top-three evidence rule and keyword-based capability proxy are retained. Profile overlap becomes latent cosine similarity (negative values clamped to zero); the idea feature is project-query cosine similarity. Different modes therefore have different score meanings and are not calibrated for direct numerical comparison. No improvement over keyword retrieval has been established.
+
+Training and reproduction (optional; not needed by website visitors):
+
+```sh
+python3 -m pip install -r requirements-ml.txt
+python3 scripts/train_semantic_model.py
+python3 scripts/build_page.py
+node tests/semantic-shapley.test.cjs
+```
+
+The model JSON exports little-endian float32 IDF, projection and document vectors. `matcher-semantic.js` performs browser inference without a server or third-party runtime. Query text remains in the browser. The manifest records corpus SHA-256, package versions, vocabulary, seed and provenance; fixtures contain independent Python predictions for JavaScript parity checks. Retrain and regenerate fixtures whenever the corpus or training settings change. Loading validates the ordered project IDs and array sizes; automated checks also verify the exact corpus hash.
+
+The explained variance ratio in the manifest is a decomposition diagnostic, **not recommendation accuracy**. There is no held-out expert relevance evaluation. Next: collect expert-ranked searches, compare precision@5 and missed partners against the keyword baseline, and only then consider supervised learning using separate training/validation/test queries.
+
+## Exact Shapley explanation of the weighted ranker
+
+Every result now includes an exact three-factor interventional Shapley explanation. The factors are idea similarity, requested-capability coverage and researcher-profile similarity. The explanation enumerates all eight feature coalitions (equivalently all six feature orders), replacing missing factors with their mean across **all candidate organisations passing the current search's retrieval, evidence and filters**, not just the first five displayed. Candidate membership and selected project evidence remain fixed.
+
+For this additive ranker, factor i contributes `weight_i × (feature_i − mean_feature_i)`. The reference score is the weighted mean of those three background features. Reference plus three signed contributions equals the unrounded score; the displayed integer and rounded contributions can introduce small visual rounding differences. A negative contribution means below this candidate background on that factor, not negative absolute capability. Changing filters changes the background and can change explanations.
+
+This explains the manually weighted ranker, not LSA dimensions, the retrieval stage, excluded candidates, a causal effect, or a probability of success. It does not redistribute attribution for correlated features. Exact enumeration needs no SHAP runtime package. Method references: official [LinearExplainer documentation](https://shap.readthedocs.io/en/stable/generated/shap.LinearExplainer.html) and [TruncatedSVD documentation](https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.TruncatedSVD.html).
+
+Tests verify Python/JavaScript inference agreement, evidence membership, filters, deterministic results, unknown-query behaviour, corpus identity, and Shapley efficiency, dummy, symmetry, negative contributions and all six feature orders. Saved shortlists include retrieval mode, model ID, raw features, weights, reference population and contributions; old saved items retain their original meaning.
