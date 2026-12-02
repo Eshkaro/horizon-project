@@ -58,3 +58,18 @@ Country handling: CORDIS EL is normalised to GR. Ambiguous values (such as a mul
 
 ## Custom profiles
 Choose “Enter your own profile” to supply an optional shortlist name and required English expertise (10–1,500 characters). The engine tokenises that expertise using the same stop words and matching rules as starter-profile keywords. It affects only the researcher-profile component and evidence tie-breaking; project-idea evidence is still required. Custom text is self-reported, not institutionally verified. Inputs are held in the page; saving a partner includes the profile expertise/name in its browser-local shortlist and subsequent JSON export. No server or AI service receives them. The Bocconi connection filter continues to refer to Bocconi, regardless of the custom user's affiliation.
+
+## Experimental weighting option (2 December 2026)
+
+The UI defaults to Experimental balanced (43 idea / 43 capability coverage / 14 profile), with Original baseline (60/30/10) available for comparison. The engine defaults to baseline for legacy callers. Retrieval thresholds, project evidence selection and data snapshots are unchanged.
+
+The balanced assumption is equal importance for idea relevance and capability coverage, with each approximately three times as important as profile overlap. Exact 3:3:1 priorities normalise to 42.857/42.857/14.286; the implementation deliberately uses rounded 43/43/14, not exact AHP weights. These are illustrative developer judgements. No expert elicitation, literature-derived numerical coefficients or recommendation-quality validation is claimed.
+
+With no capability selections, balanced weights renormalise 43:14 to approximately 75.439/0/24.561. Baseline preserves its original 80/0/20 fallback. Each saved organisation/export records the preset, version, effective weights and score components. Existing saved records remain frozen and are labelled legacy baseline when preset metadata is absent.
+
+Research basis (criteria and method, not percentages):
+- Yang et al. (2014), A Weighted Topic Model Enhanced Approach for Complementary Collaborator Recommendation: https://aisel.aisnet.org/pacis2014/297/
+- Vaez-Alaei et al. (2022), A partner selection framework for strategic alliances based on project complexity and partner's past experience: https://doi.org/10.1080/17517575.2021.1889038
+- Saaty and Kułakowski (2016), Axioms of the Analytic Hierarchy Process: https://arxiv.org/abs/1605.05777
+
+Evaluation required: elicit pairwise judgements from researchers and the Grants Office, check consistency, and compare presets on held-out expert-ranked ideas. Project-level capabilities remain proxies, not verified organisation contributions.

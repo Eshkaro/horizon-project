@@ -1,6 +1,6 @@
 # Horizon Observatory
 
-[Live platform](https://bocconi-horizon-observatory.lacyankle4.chatgpt.site/) · [Team contribution guide](CONTRIBUTING.md)
+[Live platform](https://eshkaro.github.io/horizon-project/) · [Team contribution guide](CONTRIBUTING.md)
 
 Clone this repository with:
 

@@ -44,3 +44,27 @@ assert.ok(different.results.some(r=>r.components.profile!==found.results.find(x=
 assert.equal(engine.search({...base,researcher:'custom',profileExpertise:'climate energy',idea:'zzzxxyyqq'}).results.length,0);
 assert.deepEqual(engine.search(base).results,found.results);
 console.log('Custom expertise affects profile scoring without changing source profiles or bypassing idea evidence.');
+
+// A preset changes only score weights, not the underlying candidate evidence.
+const {getWeighting}=require('../matcher-engine.js');
+assert.deepEqual(getWeighting('balanced').weights,{idea:43,gaps:43,profile:14});
+assert.equal(getWeighting('constructor').id,'baseline');
+const balanced=engine.search({...base,weightPreset:'balanced'}).results;
+assert.equal(balanced.length,found.results.length);
+const baselineMap=new Map(found.results.map(r=>[r.org.id,r]));
+for(const r of balanced){
+ const old=baselineMap.get(r.org.id);
+ assert.deepEqual(r.evidence.map(e=>e.project.id),old.evidence.map(e=>e.project.id));
+ assert.ok(Math.abs(r.components.idea-old.components.idea*43/60)<1e-9);
+ assert.ok(Math.abs(r.components.gaps-old.components.gaps*43/30)<1e-9);
+ assert.ok(Math.abs(r.components.profile-old.components.profile*14/10)<1e-9);
+ assert.equal(r.score,Math.round(Object.values(r.components).reduce((a,b)=>a+b,0)));
+}
+const fallback=getWeighting('balanced',false).weights;
+assert.equal(fallback.gaps,0);
+assert.ok(Math.abs(fallback.idea+fallback.profile-100)<1e-9);
+assert.ok(Math.abs(fallback.idea/fallback.profile-43/14)<1e-9);
+assert.deepEqual(getWeighting('baseline',false).weights,{idea:80,gaps:0,profile:20});
+const noRoles=engine.search({...base,roles:[],weightPreset:'balanced'}).results;
+assert.ok(noRoles.length&&noRoles.every(r=>r.components.gaps===0&&r.components.idea<=fallback.idea&&r.components.profile<=fallback.profile));
+console.log('Preset formulas, legacy compatibility, unchanged evidence and missing-capability fallback verified.');
