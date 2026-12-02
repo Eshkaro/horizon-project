@@ -4,6 +4,8 @@ const $ = id => document.getElementById(id);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money = v => v === null ? 'Unavailable' : new Intl.NumberFormat('en-IE', {style:'currency',currency:'EUR',maximumFractionDigits:0}).format(v);
 const compact = v => new Intl.NumberFormat('en-IE', {style:'currency',currency:'EUR',notation:'compact',maximumFractionDigits:2}).format(v);
+const PROJECT_PREVIEW_COUNT = 5;
+let projectsExpanded = false;
 const roleName = r => ({coordinator:'Coordinator',participant:'Participant',associatedPartner:'Associated partner'}[r] || r);
 function cutoff(date) {const d = new Date(date+'T00:00:00Z'); const month=d.getUTCMonth(); d.setUTCFullYear(d.getUTCFullYear()+1); if(d.getUTCMonth()!==month)d.setUTCDate(0);return d.toISOString().slice(0,10);}
 function phase(p,date) {
@@ -43,14 +45,20 @@ function render() {
  bars('partners',partners.map(p=>[p.name+' · '+p.country,p.shared]),v=>String(v));
  $('expiries').innerHTML=ending.length ? ending.slice(0,5).map(p=>`<div class="expiry"><div><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.acronym)} ↗</a><small>Ends ${esc(p.end)}</small></div><strong>${money(p.bocconiEU)}</strong></div>`).join('')+`<p class="footnote">${ending.length} projects in this window · ${compact(ending.reduce((s,p)=>s+(p.bocconiEU??0),0))} full-grant net contribution${ending.length>5?' · First 5 shown; all appear in the explorer':''}.</p>` : '<p class="empty">No matching projects end within the next 12 months.</p>';
  $('count').textContent=`/ ${ps.length}`;
- $('projects').innerHTML=ps.length ? ps.map(p=>{const state=phase(p,date);return `<tr><td><strong><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.acronym)} ↗</a></strong><small>${esc(p.title)}</small><details><summary>Read objective & source details</summary><p>${esc(p.objective)}</p><p><b>Topics:</b> ${esc(p.topicTitles.join('; '))}<br><b>Source status:</b> ${esc(p.sourceStatus)}<br><b>Consortium EU grant:</b> ${money(p.consortiumEU)}<br><b>CORDIS project:</b> ${esc(p.id)} · Updated ${esc(p.updated)}</p></details></td><td>${esc(roleName(p.role))}<small>${esc(p.scheme)}</small></td><td>${esc(p.start)}<small>to ${esc(p.end)}</small></td><td>${money(p.bocconiEU)}</td><td><span class="pill ${state==='Ends within 12 months'?'ending':state==='Within project dates'?'current':''}">${esc(state)}</span></td></tr>`;}).join('') : '<tr><td colspan="5">No matching projects. Try clearing the filters.</td></tr>';
+ const visibleProjects=projectsExpanded?ps:ps.slice(0,PROJECT_PREVIEW_COUNT);
+ $('project-visibility').textContent=ps.length ? `Showing ${visibleProjects.length} of ${ps.length} matching projects` : 'No matching projects';
+ $('toggle-projects').hidden=ps.length<=PROJECT_PREVIEW_COUNT;
+ $('toggle-projects').textContent=projectsExpanded?'Show fewer projects':`Show all ${ps.length} projects`;
+ $('toggle-projects').setAttribute('aria-expanded',String(projectsExpanded));
+ $('projects').innerHTML=ps.length ? visibleProjects.map(p=>{const state=phase(p,date);return `<tr><td><strong><a href="${esc(p.url)}" target="_blank" rel="noopener">${esc(p.acronym)} ↗</a></strong><small>${esc(p.title)}</small><details><summary>Read objective & source details</summary><p>${esc(p.objective)}</p><p><b>Topics:</b> ${esc(p.topicTitles.join('; '))}<br><b>Source status:</b> ${esc(p.sourceStatus)}<br><b>Consortium EU grant:</b> ${money(p.consortiumEU)}<br><b>CORDIS project:</b> ${esc(p.id)} · Updated ${esc(p.updated)}</p></details></td><td>${esc(roleName(p.role))}<small>${esc(p.scheme)}</small></td><td>${esc(p.start)}<small>to ${esc(p.end)}</small></td><td>${money(p.bocconiEU)}</td><td><span class="pill ${state==='Ends within 12 months'?'ending':state==='Within project dates'?'current':''}">${esc(state)}</span></td></tr>`;}).join('') : '<tr><td colspan="5">No matching projects. Try clearing the filters.</td></tr>';
 }
 const m=data.metadata;
 $('snapshot').textContent=`Retrieved ${m.retrievedUTC.slice(0,10)} · Archive modified ${m.httpLastModified ? new Date(m.httpLastModified).toISOString().slice(0,10) : 'unknown'}`;
 $('source-info').innerHTML=`Official <a href="${esc(m.source)}">Horizon Europe bulk CSV archive</a>, retrieved ${esc(m.retrievedUTC)}. HTTP Last-Modified: ${esc(m.httpLastModified||'unavailable')}. ${m.projectCount} distinct Bocconi projects; ${m.missingNetContributions} missing net contribution values. Archive SHA-256 is recorded in the source manifest.`;
 [...new Set(data.projects.map(p=>p.scheme))].sort().forEach(s=>{const option=document.createElement('option');option.value=s;option.textContent=s;$('scheme').appendChild(option);});
-['search','scheme','role','asof'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',render));
-$('reset').addEventListener('click',()=>{$('search').value='';$('scheme').value='';$('role').value='';$('asof').value='2026-10-29';render();});
+['search','scheme','role','asof'].forEach(id=>$(id).addEventListener(id==='search'?'input':'change',()=>{projectsExpanded=false;render();}));
+$('toggle-projects').addEventListener('click',()=>{projectsExpanded=!projectsExpanded;render();if(!projectsExpanded)$('project-explorer').scrollIntoView({block:'start'});});
+$('reset').addEventListener('click',()=>{projectsExpanded=false;$('search').value='';$('scheme').value='';$('role').value='';$('asof').value='2026-10-29';render();});
 $('download').addEventListener('click',()=>{
  const fields=['id','acronym','title','role','scheme','start','end','bocconiEU','consortiumEU','sourceStatus','url'];
  // Guard spreadsheet formula interpretation in exported text fields.
