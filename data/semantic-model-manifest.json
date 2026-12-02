@@ -1,0 +1,29 @@
+{
+  "id": "cordis-lsa64-97b5c234792d",
+  "algorithm": "TF-IDF + TruncatedSVD (latent semantic analysis)",
+  "trainingType": "Unsupervised; no partner relevance or grant outcome labels",
+  "trainedDate": "2026-12-02",
+  "corpusRetrievedDate": "2026-11-26",
+  "corpusSHA256": "97b5c234792d8daa4a6869073f9c2e04f09280e4c2ef166463933c28e6b9d1a6",
+  "projects": 6433,
+  "vocabulary": 12000,
+  "dimensions": 64,
+  "randomSeed": 42,
+  "scikitLearnVersion": "1.6.1",
+  "numpyVersion": "1.26.4",
+  "textFields": "title + objective + one occurrence of each indexed title/objective/keyword/EuroSciVoc term",
+  "tfidf": {
+    "sublinearTF": true,
+    "smoothIDF": true,
+    "minDF": 3,
+    "maxDF": 0.95,
+    "maxFeatures": 12000
+  },
+  "retrieval": {
+    "minimumCosine": 0.15,
+    "maximumProjects": 200
+  },
+  "explainedVarianceRatio": 0.10804321069082157,
+  "evaluation": "Engineering checks only; recommendation quality not validated. No held-out suitability metrics.",
+  "limitations": "Learns corpus-specific word co-occurrence, not general language understanding. Ranking weights remain manually specified."
+}

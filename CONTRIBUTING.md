@@ -31,7 +31,7 @@ node --check benchmarks.js
 node tests/benchmark.test.cjs
 ```
 
-For consortium matching, edit `matcher.template.html`, `matcher.css`, `matcher.js` and `matcher-engine.js`; see `MATCHING.md` for data provenance. The same builder regenerates `matcher.html`. Also run `node tests/matcher.test.cjs`.
+For consortium matching, edit `matcher.template.html`, `matcher.css`, `matcher.js`, `matcher-engine.js` and `matcher-semantic.js`; see `MATCHING.md` for data provenance. The same builder regenerates `matcher.html`. Also run `node tests/matcher.test.cjs` and `node tests/semantic-shapley.test.cjs`. ML training is optional: see MATCHING.md and requirements-ml.txt. Commit model, manifest and inference fixtures together.
 
 Preview in the browser, then commit and push:
 
@@ -51,7 +51,7 @@ Preserve original source exports and provenance. Describe the retrieval date and
 
 ## Live website
 
-The current site is hosted through Sites at https://bocconi-horizon-observatory.lacyankle4.chatgpt.site/ . Pushing or merging on GitHub does not automatically update that site. Eshkaro should publish the reviewed, merged version through the existing Sites project. Hosting configuration and credentials are deliberately excluded from this team repository. Do not create a replacement site unless requested.
+The current platform is https://eshkaro.github.io/horizon-project/ on GitHub Pages. Publishing is manual, as described below. The older Sites URL is a separate deployment and is not updated by GitHub changes. Hosting credentials are excluded from this repository.
 
 ## Alternative hosting: GitHub Pages
 
