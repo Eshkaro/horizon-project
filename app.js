@@ -39,6 +39,16 @@ function render() {
  const schemes=new Map(), themes=new Map();
  ps.forEach(p=>{schemes.set(p.scheme,(schemes.get(p.scheme)||0)+(p.bocconiEU??0)); const fields=new Set(p.sciencePaths.map(path=>path.split('/')[0]));if(!fields.size)fields.add('Unclassified');fields.forEach(f=>themes.set(f,(themes.get(f)||0)+1));});
  bars('schemes',[...schemes].sort((a,b)=>b[1]-a[1]),compact);
+ const leadingScheme=[...schemes].sort((a,b)=>b[1]-a[1])[0];
+ const unclassified=ps.filter(p=>!p.sciencePaths.length).length;
+ const percent=(part,total)=>total?new Intl.NumberFormat('en-IE',{style:'percent',maximumFractionDigits:1}).format(part/total):'Not available';
+ const findings=[
+  {title:'Funding concentration',value:sum>0?percent(leadingScheme[1],sum):'Not available',finding:sum>0?`${leadingScheme[0]} accounts for ${money(leadingScheme[1])} of ${money(sum)} recorded net EU contributions in this selection.`:'This selection has no positive recorded funding total to calculate a share.',limit:`Concentration is a review signal, not proof of overdependence. Full-grant amounts are not annual income.${missing?' Missing contributions are excluded from the funding denominator.':''}`,action:'Check whether the scheme mix fits the university’s funding strategy.'},
+  {title:'Scheduled end-date cluster',value:`${ending.length} / ${current.length}`,finding:`${ending.length} of ${current.length} projects within scheduled dates end in the next 12 months from ${date}.`,limit:'This counts projects, not funding at risk. Replacement awards, extensions and remaining budgets are not established by this extract.',action:'Review continuation plans and grant timelines with the relevant teams.'},
+  {title:'Incomplete research-field evidence',value:percent(unclassified,ps.length),finding:`${unclassified} of ${ps.length} selected projects have no EuroSciVoc field classification in this extract.`,limit:'Missing classification limits the research-field view; it does not mean missing expertise or a weak project.',action:'Validate classifications with project teams before drawing strategic conclusions.'}
+ ];
+ $('weaknesses-findings').innerHTML=ps.length?findings.map(f=>`<article class="weakness-card"><h3>${esc(f.title)}</h3><strong class="weakness-value">${esc(f.value)}</strong><p>${esc(f.finding)}</p><p class="weakness-limit">${esc(f.limit)}</p><p class="weakness-action"><b>Next step:</b> ${esc(f.action)}</p></article>`).join(''):'<p class="empty">No projects match your filters. Clear or broaden them to review portfolio signals.</p>';
+
  bars('themes',[...themes].sort((a,b)=>b[1]-a[1]),v=>`${v} projects`);
  const ids=new Set(ps.map(p=>p.id));
  const partners=data.partners.map(p=>({...p,shared:p.projects.filter(id=>ids.has(id)).length})).filter(p=>p.shared).sort((a,b)=>b.shared-a.shared || a.name.localeCompare(b.name)).slice(0,6);
