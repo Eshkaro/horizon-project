@@ -30,6 +30,7 @@ The ML matcher needs this HTTP server or the hosted website to load its trained 
 - Searchable project explorer with role and scheme filters, reference-date controls and CSV export.
 - Bocconi net EU contribution, coordination roles, project dates and a twelve-month ending window.
 - Funding-scheme mix, EuroSciVoc field counts and recurring co-participants.
+- Portfolio review signals: leading-scheme share of recorded contributions, projects ending within 12 months among projects within scheduled dates, and missing EuroSciVoc classifications. These follow the filters and reference date and are not performance ratings or estimates of money at risk.
 - `data/portfolio.json`: dashboard data, objectives and source links.
 - `data/bocconi_participations.csv`: original Bocconi participation rows.
 - `data/projects.csv`, `data/collaborators.csv`, `data/topics.csv`: selected original source rows.
